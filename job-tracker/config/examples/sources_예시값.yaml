@@ -1,0 +1,22 @@
+# 예시: sources.yaml에 넣는 값 (제약바이오·화장품·화학 분야, 석사 과정)
+# criteria.md 3·4절의 목록과 글자까지 같아야 한다.
+
+taxonomy:
+  job_families: [제형·DDS, 공정개발·MSAT, 분석·QC, 디지털]
+  areas: [제약·제제, 바이오의약, CDMO, 화장품·생활화학, 화학·고분자 소재, 분석·품질, 연구기관, 연결 직무]
+  banned_words: []        # 비밀유지 과제의 상대 회사 이름 등
+
+company_sites:
+  groups:
+    sk: [SK바이오, SK팜테코, SK플라즈마, SK케미칼]
+    samsung: [삼성바이오로직스, 삼성바이오에피스]
+    lg: [LGC, LGHH]
+
+filters:
+  min_education: 학사
+  exclude_phd_required: true
+  exclude_roles: [영업, 기술영업, 마케팅, BD, 사업개발, 구매, 사무, 인사, 회계, 단순 생산직]
+
+# 다른 분야 예
+#   전자·반도체:  job_families: [공정, 소자·설계, 소재, 분석·평가]   groups: {sk: [SK하이닉스], samsung: [삼성전자, 삼성디스플레이, 삼성SDI], lg: [LGE, LGD, LGIT, LGES]}
+#   이 경우 biospectator는 enabled: false 로 끈다.

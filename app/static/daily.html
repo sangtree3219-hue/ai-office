@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>일일 업무 — AI 사무실</title>
+<link rel="stylesheet" href="tools.css">
+<style>
+  body { background: #f6f1e7; }
+  .dh { background: linear-gradient(135deg, #2a2633 0%, #3d3550 100%); color: #fbf6ec; padding: 16px 48px 18px 20px; }
+  .dh .k { font-size: 12px; letter-spacing: .12em; color: #f2c14e; font-weight: 700; }
+  .dh .date { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .dh .date small { font-size: 15px; font-weight: 600; color: #cfc6b3; margin-left: 6px; }
+  .prog { margin-top: 12px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .prog i { display: block; height: 100%; background: linear-gradient(90deg, #f2c14e, #7ed492); border-radius: 99px; transition: width .4s; }
+  .pl { display: flex; justify-content: space-between; font-size: 12.5px; color: #cfc6b3; margin-top: 6px; }
+  .pl b { color: #fff; }
+  .wrap { padding: 14px 16px 40px; }
+  .sum { background: #fff; border: 1px solid #e6dcc8; border-left: 4px solid #3f6fc4; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; color: #2b55a3; margin-bottom: 12px; }
+  .add { display: flex; gap: 6px; background: #fff; border: 1px solid #e6dcc8; border-radius: 12px; padding: 6px; margin-bottom: 14px; box-shadow: 0 2px 0 #ebe2d0; }
+  .add select { border: 0; background: #f6f1e7; border-radius: 8px; max-width: 120px; font-size: 13px; }
+  .add input { flex: 1; border: 0; font-size: 14px; }
+  .add input:focus, .add select:focus { outline: none; }
+  .add button { border-radius: 8px; flex: none; white-space: nowrap; }
+  .add select { width: 96px; flex: none; }
+  .add input { min-width: 0; }
+  .card { background: #fff; border: 1px solid #e6dcc8; border-radius: 14px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 2px 0 #ebe2d0; }
+  .card h3 { margin: 0; padding: 10px 14px; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; background: #fbf8f1; border-bottom: 1px solid #efe7d6; }
+  .card h3 .ttl { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-weight: 800; color: #2a2633; padding: 2px 4px; border-radius: 6px; }
+  .card h3 .ttl:hover { background: #f1ebde; }
+  .card h3 .ttl:focus { outline: 2px solid #c9dbf5; background: #fff; }
+  .card h3 span.ttl:hover { background: none; }
+  .plus { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 1px solid #d9cdb6; background: #fff; color: #2e9b4f; font-weight: 900; font-size: 15px; line-height: 1; }
+  .plus:hover { background: #e7f6ec; border-color: #9fd3b0; }
+  .newrow { display: flex; gap: 8px; align-items: center; padding: 6px 6px 8px; }
+  .newrow input { flex: 1; min-width: 0; border: 1px solid #c9dbf5; border-radius: 8px; padding: 6px 9px; font-size: 14px; }
+  .newrow input:focus { outline: 2px solid #c9dbf5; }
+  .card h3 .cnt { font-size: 11.5px; font-weight: 700; color: #8a8172; background: #fff; border: 1px solid #e6dcc8; border-radius: 99px; padding: 1px 8px; }
+  .card h3 .cnt.all { color: #1f7a3d; border-color: #9fd3b0; background: #e7f6ec; }
+  .card .list { padding: 4px 8px 6px; }
+  .it { display: flex; gap: 10px; align-items: flex-start; padding: 7px 6px; border-radius: 9px; }
+  .it + .it { border-top: 1px dashed #efe7d6; }
+  .it:hover { background: #fbf8f1; }
+  .cb { flex: none; width: 19px; height: 19px; border: 2px solid #b9ad97; border-radius: 6px; margin-top: 1px; cursor: pointer; display: grid; place-items: center; background: #fff; transition: .15s; }
+  .cb:hover { border-color: #2e9b4f; }
+  .it.done .cb { background: #2e9b4f; border-color: #2e9b4f; }
+  .it.done .cb::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 900; }
+  .tx { flex: 1; white-space: pre-line; font-size: 14px; line-height: 1.5; }
+  .tx { cursor: text; }
+  .tx textarea.edit { width: 100%; box-sizing: border-box; border: 1px solid #c9dbf5; border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 14px; line-height: 1.5; resize: none; overflow: hidden; outline: 2px solid #c9dbf5; text-decoration: none; color: #2a2633; }
+  .tx .ehint { display: block; font-size: 11px; color: #8a8172; margin-top: 3px; text-decoration: none; }
+  .tx .note { display: block; color: #8a8172; font-size: 12.5px; margin-top: 2px; }
+  .it.done .tx { color: #a39a8b; text-decoration: line-through; text-decoration-color: #c9bfae; }
+  .bd { flex: none; font-size: 10.5px; font-weight: 800; color: #1f7a3d; background: #e7f6ec; border: 1px solid #9fd3b0; border-radius: 99px; padding: 1px 7px; margin-top: 2px; }
+  .dl { flex: none; visibility: hidden; border: 0; background: none; color: #c9bfae; padding: 0 2px; font-size: 13px; }
+  .it:hover .dl { visibility: visible; }
+  .dl:hover { color: #c0392b; }
+  .it.d1 { margin-left: 22px; } .it.d2 { margin-left: 44px; }
+  .none { color: #b0a594; font-size: 12.5px; padding: 6px; }
+  .foot { font-size: 11.5px; color: #8a8172; text-align: center; margin-top: 14px; line-height: 1.6; }
+  .foot a { color: #3f6fc4; text-decoration: none; }
+</style></head>
+<body>
+<div class="dh">
+  <div class="k">DAILY · 일일 업무</div>
+  <div class="date" id="date">…</div>
+  <div class="prog"><i id="bar" style="width:0"></i></div>
+  <div class="pl"><span>끝낸 일 <b id="fin">0</b></span><span>남은 일 <b id="left">0</b></span></div>
+</div>
+<div class="wrap">
+  <div class="sum" id="summary" hidden></div>
+
+  <div id="secs"></div>
+  <div class="foot">체크한 일은 오늘까지 '완료'로 남고, 내일 아침 빠져서 그 달 '완료 기록'에 모여요.<br><a id="obs" href="#">옵시디언에서 열기 ↗</a></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+async function load() {
+  const V = await api("/api/daily");
+  const [d, w] = V.date.split(" ");
+  $("#date").innerHTML = `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일<small>${esc(w || "")}</small>`;
+  if (!V.exists) {   // 이 PC는 오늘 노트를 만들지 않음(daily_roll_on_open=false) → 메인 PC가 만들 때까지 안내만
+    $("#secs").innerHTML = '<div class="card"><h3><span class="ttl">오늘 노트가 아직 없어요</span></h3><div class="list"><p style="padding:8px 12px">이 PC는 데일리 노트를 만들지 않게 설정돼 있어요(메인 PC와 겹치지 않게). 메인 PC가 오늘 노트를 만들면 여기 보여요.</p></div></div>';
+    return;
+  }
+  $("#left").textContent = V.left; $("#fin").textContent = V.finished;
+  const tot = V.left + V.finished; $("#bar").style.width = (tot ? V.finished / tot * 100 : 0) + "%";
+  $("#summary").hidden = !V.summary; $("#summary").textContent = V.summary || "";
+  $("#obs").href = "obsidian://open?vault=" + encodeURIComponent("Obsidian Vault") + "&file=" + encodeURIComponent(V.file.replace(/\.md$/, ""));
+
+  $("#secs").innerHTML = V.sections.map((s) => {
+    const open = s.items.filter((i) => !i.done).length;
+    const cnt = s.items.length ? (open ? `${open}개 남음` : "다 끝냄 🎉") : "비어 있음";
+    return `<div class="card"><h3>${s.line >= 0 ? `<input class="ttl" value="${esc(s.title)}" data-l="${s.line}" data-o="${esc(s.title)}" title="눌러서 제목 고치기">` : `<span class="ttl">${esc(s.title)}</span>`}<span class="cnt ${s.items.length && !open ? "all" : ""}">${cnt}</span><button class="plus" data-s="${s.line}" title="이 칸에 할 일 추가">＋</button></h3><div class="list">
+      ${s.items.map((i) => {
+        const [first, ...rest] = i.text.split("\n"), key = esc(first);
+        return `<div class="it d${Math.min(i.depth, 2)} ${i.done ? "done" : ""}">
+          <span class="cb" data-l="${i.line}" data-t="${key}" title="${i.done ? "되돌리기" : "완료"}"></span>
+          <span class="tx" data-l="${i.line}" data-t="${key}" data-all="${esc(i.text)}" title="눌러서 고치기">${esc(first)}${rest.length ? `<span class="note">${esc(rest.join("\n"))}</span>` : ""}</span>
+          ${i.done ? '<span class="bd">업무 완료</span>' : ""}
+          <button class="dl" title="지우기" data-l="${i.line}" data-t="${key}">✕</button></div>`;
+      }).join("") || '<div class="none">비어 있어요</div>'}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".cb").forEach((c) => c.onclick = () => act("/api/daily/toggle", c));
+  document.querySelectorAll(".plus").forEach((b) => b.onclick = () => openAdd(b));
+  document.querySelectorAll("input.ttl").forEach((i) => {
+    i.onfocus = () => { editing = true; };
+    i.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); i.blur(); } if (e.key === "Escape") { i.value = i.dataset.o; i.blur(); } };
+    i.onblur = async () => {
+      editing = false;
+      const v = i.value.trim(), old = i.dataset.o; if (!v || v === old) { i.value = old; return; }
+      i.dataset.o = v;   // Enter+blur 두 번 보내지 않게
+      try { await api("/api/daily/rename", { line: +i.dataset.l, old, title: v }); toast("제목을 바꿨어요"); } catch (e) { toast(e.message); }
+      load();
+    };
+  });
+  document.querySelectorAll(".tx").forEach((t) => t.onclick = () => openEdit(t));
+  document.querySelectorAll(".dl").forEach((b) => b.onclick = () => { if (confirm("이 할 일을 지울까요? (완료가 아니라 아예 지워요)")) act("/api/daily/remove", b); });
+}
+async function act(path, el) {
+  try { await api(path, { line: +el.dataset.l, text: el.dataset.t }); } catch (e) { toast(e.message); }
+  load();
+}
+let adding = false, editing = false;
+function openEdit(t) {   // 할 일 글 고치기: 첫 줄 = 할 일, 다음 줄부터 = 세부 내용
+  if (t.querySelector("textarea")) return;
+  editing = true;
+  const all = t.dataset.all, ta = document.createElement("textarea");
+  ta.className = "edit"; ta.value = all;
+  t.innerHTML = ""; t.appendChild(ta);
+  const hint = document.createElement("span"); hint.className = "ehint";
+  hint.textContent = "첫 줄 = 할 일 · 다음 줄 = 세부 내용 · Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소"; t.appendChild(hint);
+  const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+  const L = all.split("\n")[0].length;
+  ta.oninput = fit; fit(); ta.focus(); ta.setSelectionRange(L, L);
+  let done = false;
+  const finish = async (saveIt) => {
+    if (done) return; done = true; editing = false;
+    const v = ta.value.replace(/\s+$/, "");
+    if (saveIt && v.trim() && v !== all) {
+      try { await api("/api/daily/edit", { line: +t.dataset.l, old: t.dataset.t.replace(/&quot;/g, '"'), text: v }); toast("고쳤어요"); } catch (e) { toast(e.message); }
+    }
+    load();
+  };
+  ta.onclick = (e) => e.stopPropagation();
+  ta.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); finish(true); }
+    if (e.key === "Escape") finish(false);
+  };
+  ta.onblur = () => finish(true);
+}
+function openAdd(b) {
+  const list = b.closest(".card").querySelector(".list");
+  let row = list.querySelector(".newrow");
+  if (row) { row.querySelector("input").focus(); return; }
+  row = document.createElement("div"); row.className = "newrow";
+  row.innerHTML = `<input placeholder="할 일 적고 Enter (Esc 취소)"><button class="pri">추가</button>`;
+  list.appendChild(row);
+  const inp = row.querySelector("input"); inp.focus(); adding = true;
+  inp.onblur = () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp) { row.remove(); adding = false; } }, 200);
+  const go = async () => {
+    const t = inp.value.trim(); if (!t) return;
+    try { await api("/api/daily/add", { section: +b.dataset.s, text: t }); } catch (e) { toast(e.message); }
+    adding = false; await load();
+    const nb = document.querySelector(`.plus[data-s="${b.dataset.s}"]`); if (nb) openAdd(nb);   // 이어서 또 적을 수 있게
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) go(); if (e.key === "Escape") { row.remove(); adding = false; } };
+  row.querySelector("button").onclick = go;
+}
+// 옵시디언에서 고치고 돌아오면 새로 읽음 — 단 칸을 누르는 순간엔 다시 그리지 않음(그러면 고치던 칸이 사라짐)
+window.onfocus = () => setTimeout(() => {
+  if (adding || editing || document.activeElement.matches("input, textarea")) return;
+  load();
+}, 400);
+load().catch((e) => toast(e.message));
+</script>
+</body></html>

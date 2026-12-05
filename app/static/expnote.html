@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>실험 노트 — AI 사무실</title>
+<link rel="stylesheet" href="tools.css"></head>
+<body>
+<header class="top"><h1>🧪 실험 노트</h1><span class="sub">짧게 적고 → 정리 → 노션으로</span><span class="sp"></span><a class="back" href="/">← 사무실</a></header>
+<div class="ex">
+  <aside>
+    <button class="pri new" id="new">＋ 새 실험 노트</button>
+    <div id="list"></div>
+  </aside>
+  <main id="main"><div class="empty">왼쪽에서 노트를 고르거나 새로 만드세요.<br>옵시디언 '실험 노트' 폴더의 노트가 여기 함께 보여요.</div></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+let cur = null, dirty = false, poll = null, lastAsk = "";
+// 정리에 쓸 AI (고른 것은 다음에도 기억)
+const MODELS = [["haiku", "haiku · 빠르고 싸게"], ["sonnet", "sonnet · 기본"], ["opus", "opus · 꼼꼼하게"]];
+let MODEL = localStorage.getItem("expnote.model") || "sonnet", busyModel = "", busyNow = false;
+let lastTA = null;   // 마지막으로 누른 섹션 칸 (파일 링크를 넣을 곳)
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); };
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tag = (s) => `<span class="tag s-${s.replace(/ /g, "")}">${esc(s)}</span>`;
+
+async function loadList() {
+  const j = await api("/api/expnote/list");
+  $("#list").innerHTML = j.notes.map((n) => `<div class="note ${cur && cur.name === n.name ? "on" : ""}" data-n="${esc(n.name)}">
+      <div class="d"><span>${esc(n.date)}</span>${tag(n.status)}</div><div class="t">${esc(n.title)}</div></div>`).join("")
+    || `<div class="hint">아직 노트가 없어요.</div>`;
+  document.querySelectorAll(".note").forEach((el) => el.onclick = () => open(el.dataset.n));
+  return j;
+}
+async function open(name) {
+  if (dirty && cur && !confirm("저장하지 않은 내용이 있어요. 버리고 열까요?")) return;
+  cur = await api("/api/expnote/get?name=" + encodeURIComponent(name)); dirty = false; render(); loadList();
+}
+// 본문(## 제목 마크다운) ↔ 섹션 칸
+function parseBody(b) {
+  const secs = [], pre = []; let cur = null;
+  for (const line of (b || "").split("\n")) {
+    const m = line.match(/^##\s+(.*)$/);
+    if (m) { cur = { title: m[1].trim(), lines: [] }; secs.push(cur); } else (cur ? cur.lines : pre).push(line);
+  }
+  for (const s of secs) {   // Appendix 앞 구분선(---)은 칸에 안 보이게 떼고, 저장할 때 다시 붙인다
+    const t = s.lines.join("\n").trim();
+    s.text = t === "---" ? "" : t.replace(/\n+---$/, "");
+  }
+  return { pre: pre.join("\n").trim(), secs };
+}
+function joinBody() {
+  const secs = [...document.querySelectorAll(".secbox")].map((el) => ({ title: el.querySelector(".sh").value.trim() || "Section", text: el.querySelector("textarea").value.replace(/\s+$/, "") }));
+  const parts = secs.map((s) => (/^appendix$/i.test(s.title) ? "---\n" : "") + `## ${s.title}\n${s.text}\n`);
+  return (cur.pre ? cur.pre + "\n\n" : "") + parts.join("\n");
+}
+const grow = (ta) => { ta.style.height = "auto"; ta.style.height = Math.max(70, ta.scrollHeight + 4) + "px"; };
+function secHTML(s) {
+  return `<div class="secbox"><div class="sechead"><input class="sh" value="${esc(s.title)}"><button class="secdel" title="섹션 빼기">✕</button></div>
+    <textarea placeholder="짧게 적어 두면 '정리'가 다듬어요">${esc(s.text)}</textarea><div class="thumbs"></div></div>`;
+}
+// 칸에 적힌 그림 링크(![[…png]])를 칸 아래에 실제 그림으로 보여 줌 — 누르면 원래 크기로
+const IMG_RE = /!\[\[([^\]|]+\.(?:png|jpe?g|gif|webp|svg|bmp))(?:\|[^\]]*)?\]\]/gi;
+function drawThumbs(box) {
+  const t = box.querySelector(".thumbs"), ta = box.querySelector("textarea");
+  const links = [...new Set([...ta.value.matchAll(IMG_RE)].map((m) => m[1].trim()))];
+  const key = links.join("\n");
+  if (t.dataset.key === key) return;   // 바뀐 게 없으면 다시 안 그림 (깜빡임 방지)
+  t.dataset.key = key;
+  t.innerHTML = links.map((l) => { const u = `/api/expnote/file?name=${encodeURIComponent(cur.name)}&t=${encodeURIComponent(l)}`;
+    return `<a href="${u}" target="_blank" title="${esc(l.split("/").pop())} — 누르면 크게"><img src="${u}" alt="" onerror="this.parentNode.classList.add('miss')"><span>${esc(l.split("/").pop())}</span></a>`; }).join("");
+}
+function wire() {
+  document.querySelectorAll(".secbox textarea").forEach((ta) => {
+    const box = ta.closest(".secbox"); grow(ta); drawThumbs(box);
+    ta.oninput = () => { dirty = true; grow(ta); clearTimeout(ta._t); ta._t = setTimeout(() => drawThumbs(box), 400); };
+    ta.onfocus = () => lastTA = ta;
+  });
+  document.querySelectorAll(".secbox .sh").forEach((i) => i.oninput = () => dirty = true);
+  document.querySelectorAll(".secdel").forEach((b) => b.onclick = () => {
+    const box = b.closest(".secbox"); if (box.querySelector("textarea").value.trim() && !confirm("내용이 있는 섹션이에요. 뺄까요?")) return;
+    box.remove(); dirty = true; });
+}
+function render(busy) {
+  const m = cur.meta || {};
+  const P = parseBody(cur.body); cur.pre = P.pre;
+  $("#main").innerHTML = `
+    <div class="meta">
+      <label>제목 (날짜는 자동)<input class="title" id="title" value="${esc(cur.title)}"></label>
+      <label>상태<select id="status">${["작성 중", "정리됨", "완료"].map((s) => `<option ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>시작일<input id="start" type="date" value="${esc(m.start || "")}"></label>
+      <label>종료일<input id="end" type="date" value="${esc(m.end || "")}"></label>
+    </div>
+    <div class="bar sticky">
+      <button class="pri" id="save">💾 저장 (옵시디언 반영)</button>
+      <button class="ai" id="tidy" ${busy ? "disabled" : ""}>✨ 정리 (AI)</button>
+      <select id="model" title="정리할 때 쓸 AI" ${busy ? "disabled" : ""}>${MODELS.map(([v, l]) => `<option value="${v}" ${MODEL === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <span class="busy" id="busy">${busy ? `실험노트 담당이 ${esc(busyModel || MODEL)}로 정리하는 중… (보통 30초~1분)` : ""}</span>
+      <span class="sp"></span>
+      <span id="dirty" class="hint"></span>
+      <button id="copy">📋 노션 붙여넣기용 복사</button>
+      <button id="zip">⬇ 노션 가져오기 파일</button>
+      <button id="del" class="danger" title="휴지통으로 보내기">🗑 삭제</button>
+    </div>
+    <div class="askbox"><div class="asklab">💬 AI에게 요청 <span class="hint">비워 두면 문장만 다듬어요. 적으면 정리할 때 같이 해요.</span></div>
+      <textarea id="ask" rows="2" placeholder="예) Result를 조건별 표로 바꿔줘 / 회수율 평균이랑 차이 계산해서 넣어줘 / Conclusion에 다음 실험 계획 2개 제안해줘">${esc(lastAsk)}</textarea></div>
+    <div class="filebox"><div class="filehead"><b>📎 이 노트 파일</b>
+        <span class="hint">섹션 칸에 끌어다 놓으면 그 칸에 들어가요 · 파일 이름을 누르면 커서 자리에 넣어요</span><span class="sp"></span>
+        <button id="pick">＋ 파일 올리기</button><button id="openf" title="실험 노트\\첨부\\이 노트 폴더">📁 폴더 열기</button>
+        <input type="file" id="ffile" multiple hidden></div>
+      <div class="chips" id="chips"></div></div>
+    <div id="secs">${P.secs.map(secHTML).join("")}</div>
+    <button id="addsec" class="addsec">＋ 섹션 추가</button>`;
+  busyNow = !!busy; lastTA = null;
+  wire(); drawFiles();
+  $("#model").onchange = () => { MODEL = $("#model").value; localStorage.setItem("expnote.model", MODEL); };
+  $("#pick").onclick = () => $("#ffile").click();
+  $("#ffile").onchange = () => { upload([...$("#ffile").files], lastTA); $("#ffile").value = ""; };
+  $("#openf").onclick = () => api("/api/expnote/openfolder", { name: cur.name }).catch((e) => toast(e.message));
+  ["title", "status", "start", "end"].forEach((id) => $("#" + id).oninput = () => dirty = true);
+  $("#addsec").onclick = () => {
+    const t = prompt("섹션 이름 (예: Future works)", ""); if (!t) return;
+    const boxes = [...document.querySelectorAll(".secbox")], app = boxes.find((b) => /^appendix$/i.test(b.querySelector(".sh").value.trim()));
+    const tmp = document.createElement("div"); tmp.innerHTML = secHTML({ title: t, text: "" });
+    app ? app.before(tmp.firstElementChild) : $("#secs").appendChild(tmp.firstElementChild); wire(); dirty = true;
+  };
+  $("#save").onclick = () => save(true);
+  $("#tidy").onclick = tidy;
+  $("#copy").onclick = copy;
+  $("#del").onclick = async () => {
+    if (!confirm(`'${cur.title}' 노트를 지울까요?
+(윈도우 휴지통으로 가서 되살릴 수 있어요)`)) return;
+    try { await api("/api/expnote/delete", { name: cur.name }); } catch (e) { return toast(e.message); }
+    dirty = false; cur = null; clearInterval(poll);
+    $("#main").innerHTML = `<div class="empty">노트를 휴지통으로 보냈어요.</div>`;
+    loadList(); toast("삭제했어요");
+  };
+  $("#zip").onclick = async () => { if (dirty) await save(false); location.href = "/api/expnote/zip?name=" + encodeURIComponent(cur.name); };
+}
+setInterval(() => { const d = $("#dirty"); if (d) d.textContent = dirty ? "● 저장 안 됨" : ""; }, 500);
+
+// ---------------------------------------------------------------- 첨부 파일 (실험 노트\첨부\<노트 이름>\ 에 모임)
+const sizeOf = (b) => b > 1 << 30 ? (b / (1 << 30)).toFixed(1) + " GB" : b > 1 << 20 ? (b / (1 << 20)).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+const linkOf = (f) => (f.image ? "!" : "") + `[[${f.link}]]`;   // 그림은 노트 안에 보이게, 나머지는 링크로
+function drawFiles() {
+  const fs = cur.files || [];
+  $("#chips").innerHTML = fs.map((f, i) => `<button class="chip" data-i="${i}" title="누르면 커서 자리에 넣어요">${f.image ? "🖼" : "📄"} ${esc(f.file)}<em>${sizeOf(f.size)}</em></button>`).join("")
+    || `<span class="hint">아직 없어요 — 사진·데이터 파일을 이 화면에 끌어다 놓으세요</span>`;
+  document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+    if (!lastTA || !document.contains(lastTA)) return toast("넣을 섹션 칸을 먼저 눌러 주세요");
+    insertLinks(lastTA, [fs[+c.dataset.i]]);
+  });
+}
+function insertLinks(ta, items) {
+  const text = items.map(linkOf).join("\n");
+  const at = ta === lastTA ? ta.selectionStart : ta.value.length;   // 누르고 있던 칸이면 커서 자리, 아니면 칸 끝
+  const before = ta.value.slice(0, at), after = ta.value.slice(at);
+  ta.value = before + (before && !before.endsWith("\n") ? "\n" : "") + text + (after && !after.startsWith("\n") ? "\n" : "") + after;
+  grow(ta); drawThumbs(ta.closest(".secbox")); dirty = true;
+}
+async function upload(files, ta) {
+  if (!cur || !files.length) return;
+  if (busyNow) return toast("정리하는 중이에요 — 끝난 뒤 올려 주세요");
+  const got = [];
+  for (let i = 0; i < files.length; i++) {
+    toast(`올리는 중… ${i + 1}/${files.length} · ${files[i].name}`);
+    try {
+      const r = await fetch(`/api/expnote/upload?name=${encodeURIComponent(cur.name)}&file=${encodeURIComponent(files[i].name)}`, { method: "POST", body: files[i] });
+      const j = await r.json(); if (j.error) throw new Error(j.error);
+      got.push(j);
+    } catch (e) { toast(`${files[i].name}: ${e.message}`); await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  if (!got.length) return;
+  cur.files = (await api("/api/expnote/get?name=" + encodeURIComponent(cur.name))).files;   // 파일 목록만 새로 (쓰던 글은 그대로)
+  drawFiles();
+  if (ta && document.contains(ta)) insertLinks(ta, got);
+  toast(`${got.length}개 올렸어요` + (ta ? " — 칸에 넣었어요 ('저장'을 눌러야 옵시디언에 반영)" : " — 파일 이름을 누르면 노트에 넣어요"));
+}
+// 끌어다 놓기: 섹션 칸 위 → 그 칸에 링크까지, 그 밖(노트 쓰는 곳 아무 데나) → 파일만 모으기
+const hasFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes("Files");
+const clearOver = () => { $("#main").classList.remove("dragging"); document.querySelectorAll(".secbox.over").forEach((b) => b.classList.remove("over")); };
+window.addEventListener("dragover", (ev) => { if (hasFiles(ev)) ev.preventDefault(); });   // 브라우저가 파일을 열어 버리지 않게
+window.addEventListener("drop", (ev) => { if (hasFiles(ev)) { ev.preventDefault(); clearOver(); } });
+document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) clearOver(); });
+$("#main").addEventListener("dragover", (ev) => {
+  if (!hasFiles(ev) || !cur) return;
+  ev.preventDefault();
+  const box = ev.target.closest && ev.target.closest(".secbox");
+  document.querySelectorAll(".secbox.over").forEach((b) => b !== box && b.classList.remove("over"));
+  if (box) box.classList.add("over");
+  $("#main").classList.add("dragging");
+});
+$("#main").addEventListener("drop", (ev) => {
+  if (!hasFiles(ev) || !cur) return;
+  ev.preventDefault(); ev.stopPropagation(); clearOver();
+  const box = ev.target.closest && ev.target.closest(".secbox");
+  upload([...ev.dataTransfer.files], box ? box.querySelector("textarea") : null);
+});
+function form() {
+  return { name: cur.name, title: $("#title").value, body: joinBody(),
+    meta: { status: $("#status").value, start: $("#start").value, end: $("#end").value } };
+}
+async function save(say) {
+  const j = await api("/api/expnote/save", form());
+  cur = await api("/api/expnote/get?name=" + encodeURIComponent(j.name)); dirty = false;
+  if (say) toast("저장했어요 — 옵시디언에 바로 반영돼요"); render(); loadList();
+}
+async function tidy() {
+  try {
+    lastAsk = $("#ask").value; MODEL = $("#model").value; busyModel = MODEL;
+    const j = await api("/api/expnote/tidy", { ...form(), request: lastAsk, model: MODEL });
+    if (j.job && j.job.note && j.job.note !== cur.name) cur.name = j.job.note;   // 제목을 바꿔 저장됐으면 새 이름으로
+    dirty = false; render(true); watch();
+  } catch (e) { toast("실패: " + e.message); }
+}
+function watch() {
+  clearInterval(poll);
+  poll = setInterval(async () => {
+    const j = await loadList();
+    if (j.running) return;
+    clearInterval(poll);
+    const l = j.last;
+    if (l && l.status === "완료" && l.proposal) {
+      cur = await api("/api/expnote/get?name=" + encodeURIComponent(l.note));
+      cur.title = l.proposal.title; cur.body = l.proposal.body; cur.meta.status = "정리됨";
+      render(false); dirty = true;
+      toast("정리 끝! 확인·수정 후 '저장'을 누르면 옵시디언에 반영돼요" + (l.cost ? ` ($${l.cost.toFixed(3)})` : ""));
+    } else { toast("정리 실패: " + (l ? l.result : "")); render(false); }
+  }, 2500);
+}async function copy() {
+  if (dirty) await save(false);
+  const j = await api("/api/expnote/copy", { name: cur.name });
+  await navigator.clipboard.writeText(j.text);
+  toast("복사했어요 — 노션 새 페이지에 붙여넣으세요" + (j.missing.length ? ` (못 찾은 그림 ${j.missing.length}개)` : " · 그림은 직접 끌어다 넣기"));
+}
+$("#new").onclick = async () => {
+  const t = prompt("제목 (나중에 AI 정리 때 바꿔도 돼요)", ""); if (t === null) return;
+  const j = await api("/api/expnote/new", { title: t }); await open(j.name);
+};
+window.onbeforeunload = () => dirty ? "" : undefined;
+loadList().then((j) => { if (j.running) { busyModel = j.running.model || ""; open(j.running.note).then(() => { render(true); watch(); }); } });
+</script>
+</body></html>

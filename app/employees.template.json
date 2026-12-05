@@ -1,0 +1,292 @@
+{
+  "vault": "{{VAULT}}",
+  "vault_name": "demo-vault",
+  "employees": [
+    {
+      "id": "jasoseo",
+      "name": "자소서 봇",
+      "title": "자소서 재료 창고 관리",
+      "kind": "card",
+      "card": "{{AGENTS}}/jasoseo-bot.md",
+      "worklog": "취업준비/자소서/자소서 봇 업무일지.md",
+      "look": {
+        "palette": {
+          "h": "#6b3e22",
+          "H": "#94603a",
+          "c": "#3f6fc4",
+          "C": "#264a8f",
+          "plaid": true,
+          "t": "#ffffff",
+          "p": "#3b3f55",
+          "q": "#c9ced6",
+          "Q": "#eef1f5",
+          "g": "#2a2633"
+        },
+        "extras": [
+          "glasses",
+          "headset"
+        ]
+      },
+      "examples": [
+        "한미약품 자소서 문항 최신화해줘",
+        "삼성바이오로직스 최신 자소서 문항 모아줘",
+        "이 경험을 소재 카드로 만들어줘: "
+      ],
+      "dept": "career",
+      "slot": 0
+    },
+    {
+      "id": "jobs",
+      "name": "채용공고 담당",
+      "title": "R&D 채용공고 트래커",
+      "kind": "app",
+      "badge": {
+        "하는 일": "R&D 채용 공고를 모아 프로필(P1~P7)에 맞춰 S/A/B/C 등급을 매김",
+        "실행": "사무실에서 '채용공고 앱 열기' → 앱 화면의 '공고 갱신' 버튼 (자동 갱신 없음)",
+        "결과 위치": "앱 화면 http://127.0.0.1:8125 (처음에는 [예시] 공고가 들어 있음)",
+        "확인법": "앱 화면의 공고 목록과 등급"
+      },
+      "url": "http://127.0.0.1:8125",
+      "look": {
+        "palette": {
+          "h": "#2b2230",
+          "H": "#4a3b52",
+          "c": "#5aa07a",
+          "C": "#3f7a5a",
+          "t": "#f4ead8",
+          "p": "#4a4f63"
+        },
+        "extras": [
+          "long_hair"
+        ]
+      },
+      "run": {
+        "type": "url",
+        "label": "채용공고 앱 열기",
+        "note": "앱 화면의 '공고 갱신' 버튼으로 새 공고를 모아요(먼저 job-tracker 설정 필요). 앱이 꺼져 있으면 켜서 열어요.",
+        "url": "http://127.0.0.1:8125",
+        "start": [
+          "{{PYTHON}}",
+          "scripts/app_server.py"
+        ],
+        "cwd": "{{JOBS}}",
+        "port": 8125,
+        "opens_self": true
+      },
+      "dept": "info",
+      "slot": 0
+    },
+    {
+      "id": "security",
+      "name": "보안팀",
+      "title": "회사 앱 가벼운 오류 점검",
+      "kind": "card",
+      "card": "{{AGENTS}}/security-team.md",
+      "worklog": "{{APP}}/reports/보안팀 업무일지.md",
+      "look": {
+        "palette": {
+          "h": "#1f1c24",
+          "H": "#3a3542",
+          "c": "#2e3140",
+          "C": "#1c1e28",
+          "t": "#2e3140",
+          "w": "#e9edf2",
+          "p": "#2a2c38",
+          "k": "#111015"
+        },
+        "extras": [
+          "sunglasses"
+        ]
+      },
+      "add_dirs": [
+        "{{APP}}",
+        "{{JOBS}}"
+      ],
+      "examples": [
+        "회사 앱 오류 점검해줘",
+        "AI 사무실 오류 확인해줘",
+        "채용공고 트래커 오류 확인해줘"
+      ],
+      "dept": "security",
+      "slot": 0,
+      "fix_by": "fixer"
+    },
+    {
+      "id": "fixer",
+      "name": "수리 담당",
+      "title": "승인된 코드 고치기",
+      "kind": "card",
+      "card": "{{AGENTS}}/fixer.md",
+      "look": {
+        "palette": {
+          "h": "#3a2a1e",
+          "H": "#5c4430",
+          "c": "#e07b2a",
+          "C": "#b55a16",
+          "t": "#e07b2a",
+          "w": "#e9edf2",
+          "p": "#33405a"
+        },
+        "extras": []
+      },
+      "add_dirs": [
+        "{{APP}}",
+        "{{JOBS}}"
+      ],
+      "fix_hook": true,
+      "examples": [
+        "AI 사무실 server.py의 ○○ 오류 고쳐줘"
+      ],
+      "dept": "security",
+      "slot": 1
+    },
+    {
+      "id": "expnote",
+      "name": "실험노트 담당",
+      "title": "실험 메모 → 보고서 → 노션",
+      "kind": "app",
+      "badge": {
+        "하는 일": "짧게 적은 실험 메모를 노션 실험 노트 양식의 보고서로 정리(정리 버튼만 AI, 저장·노션 변환은 토큰 0)",
+        "실행": "사무실 앱에서 열기 → 실험 노트 화면",
+        "결과 위치": "옵시디언 '실험 노트' 폴더 (YYYY-MM-DD 제목.md)",
+        "규칙": "{{AGENTS}}/expnote-writer.md"
+      },
+      "look": {
+        "palette": {
+          "h": "#2f2a26",
+          "H": "#4d443c",
+          "c": "#f4f6f8",
+          "C": "#cfd6de",
+          "t": "#2e9b4f",
+          "p": "#3d4a5c",
+          "g": "#2a2633"
+        },
+        "extras": [
+          "glasses"
+        ]
+      },
+      "run": {
+        "type": "url",
+        "label": "실험 노트 열기",
+        "note": "메모를 적고 '정리'를 누르면 보고서로 다듬어요. 완성되면 노션 복사/가져오기 버튼.",
+        "url": "http://127.0.0.1:8126/expnote.html",
+        "start": [],
+        "cwd": "",
+        "port": 8126,
+        "opens_self": false
+      },
+      "dept": "research",
+      "slot": 0,
+      "url": "http://127.0.0.1:8126/expnote.html"
+    },
+    {
+      "id": "md-monitor",
+      "name": "MD 감시 담당",
+      "title": "MD 시뮬레이션 상태 확인 (준비 중)",
+      "kind": "card",
+      "card": "{{AGENTS}}/md-monitor.md",
+      "worklog": "{{APP}}/reports/MD 감시 담당 업무일지.md",
+      "add_dirs": [
+        "{{APP}}/reports"
+      ],
+      "dept": "research",
+      "slot": 1,
+      "examples": [],
+      "look": {
+        "palette": {
+          "h": "#2b2230",
+          "H": "#756f78",
+          "c": "#2e3140",
+          "C": "#21232e",
+          "t": "#5b8dd6",
+          "p": "#3b3f55",
+          "q": "#c9ced6",
+          "Q": "#eef1f5",
+          "g": "#2a2633",
+          "k": "#111015",
+          "plaid": false
+        },
+        "extras": [
+          "headset"
+        ]
+      }
+    },
+    {
+      "id": "grader",
+      "name": "채점 조교장",
+      "title": "과제·시험 채점",
+      "kind": "card",
+      "card": "{{AGENTS}}/grading-lead.md",
+      "worklog": "{{APP}}/reports/채점 조교장 업무일지.md",
+      "add_dirs": [
+        "{{APP}}/teams/grading/tools",
+        "{{DOWNLOADS}}"
+      ],
+      "timeout_min": 240,
+      "examples": [
+        "HW3 채점해 줘 (과제, 놓고 간 zip과 문제지)",
+        "지난 채점에서 ○○ 학생 100점 처리하고 엑셀 다시 만들어 줘"
+      ],
+      "drop": {
+        "accept": [
+          ".zip",
+          ".pdf",
+          ".docx",
+          ".jpg",
+          ".jpeg",
+          ".png"
+        ],
+        "how": "card",
+        "hint": "제출물 zip과 문제지를 같이 놓으면 채점 기준을 세우고 A·B 두 벌로 따로 채점해 엑셀로 내요.",
+        "ask": "과제 이름, 과제인지 시험인지, 특별히 볼 점 (예: HW3, 과제, 2번은 그림 필수)",
+        "default": "놓고 간 파일로 채점해 주세요."
+      },
+      "look": {
+        "palette": {
+          "h": "#3a2e2a",
+          "H": "#5a4840",
+          "c": "#8c3b3b",
+          "C": "#6a2a2a",
+          "t": "#f4ead8",
+          "p": "#3b3f55",
+          "g": "#2a2633"
+        },
+        "extras": [
+          "glasses"
+        ]
+      },
+      "dept": "admin",
+      "slot": 0,
+      "joined": "2026-12-04"
+    }
+  ],
+  "departments": [
+    {
+      "id": "info",
+      "name": "정보수집팀",
+      "desks": 1
+    },
+    {
+      "id": "career",
+      "name": "취업지원팀",
+      "desks": 1
+    },
+    {
+      "id": "research",
+      "name": "연구지원팀",
+      "desks": 2
+    },
+    {
+      "id": "security",
+      "name": "보안팀",
+      "desks": 2
+    },
+    {
+      "id": "admin",
+      "name": "사무행정팀",
+      "desks": 1,
+      "under": "security"
+    }
+  ],
+  "daily_roll_on_open": true
+}

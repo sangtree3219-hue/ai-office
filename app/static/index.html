@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI 사무실</title>
+<link rel="icon" href="art/bubble_dots.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><img src="art/char_news.png" alt=""><span>사장님의 AI 주식회사</span></div>
+  <div class="bar-right">
+    <div class="floors" id="floors" title="층 이동 (로비 맨 위 엘리베이터를 눌러도 돼요)">
+      <button data-f="1" class="on">1F 사무실</button>
+      <button data-f="roof">R 옥상 정원<b id="roofN"></b></button>
+    </div>
+    <span id="clock" class="clock"></span>
+  </div>
+</header>
+
+<main id="stage">
+  <div id="office">
+    <img class="layer" src="art/bg.png" alt="">
+    <div id="people"></div>
+    <img class="layer fg" src="art/fg.png" alt="">
+    <div id="labels"></div>
+    <div id="bubbles"></div>
+    <div id="tag" class="tag hidden"></div>
+  </div>
+</main>
+
+<aside id="panel" class="panel hidden">
+  <button id="panelClose" class="x" title="닫기">✕</button>
+  <div class="p-head">
+    <div id="pFace" class="face"></div>
+    <div>
+      <div id="pName" class="p-name"></div>
+      <div id="pTitle" class="p-title"></div>
+      <div id="pKind" class="chips"></div>
+    </div>
+  </div>
+  <nav id="pTabs" class="tabs"></nav>
+  <section id="pBody" class="p-body"></section>
+</aside>
+
+<aside id="daily" class="daily-panel hidden">
+  <button class="x" title="닫기" onclick="toggleDaily()">✕</button>
+  <iframe id="dailyFrame" title="일일 업무"></iframe>
+</aside>
+
+<div id="inbox" class="modal hidden">
+  <div class="sheet">
+    <button id="inboxClose" class="x" title="닫기">✕</button>
+    <h2>서류함</h2>
+    <p class="sub">결재 기다리는 건과 최근 24시간 보고만 보여요. 하루 지난 보고는 사라져요.</p>
+    <div id="inboxList"></div>
+  </div>
+</div>
+
+<div id="staff" class="modal hidden">
+  <div class="sheet wide">
+    <button id="staffClose" class="x" title="닫기">✕</button>
+    <h2>직원 관리</h2>
+    <p class="sub">직원을 누르면 일 시키기·역할·규칙을 고칠 수 있어요. 부서 이동과 발령(옥상 정원)도 여기서 해요.</p>
+    <div id="staffBody"></div>
+  </div>
+</div>
+<div id="hire" class="modal hidden">
+  <div class="sheet wide">
+    <button id="hireClose" class="x" title="닫기">✕</button>
+    <h2>직원 채용</h2>
+    <p class="sub">역할을 적으면 직원 카드·업무일지·책상이 한 번에 만들어져요. 뽑은 뒤에도 직원 창에서 언제든 고칠 수 있어요.</p>
+    <div class="hire-grid">
+      <div class="hire-form p-body">
+        <label>이름 <span class="help">사무실에 보이는 이름</span></label>
+        <input type="text" id="hName" maxlength="20" placeholder="예) 옵시디언 정리 담당">
+        <label>맡은 일 한 줄</label>
+        <input type="text" id="hTitle" maxlength="40" placeholder="예) 볼트 노트 정리·중복 찾기">
+        <label>부서 <span class="help">책상이 모자라면 자동으로 늘어나요</span></label>
+        <div class="row"><select id="hDept"></select><input type="text" id="hNewDept" maxlength="12" placeholder="새 부서 이름" class="hidden"></div>
+        <label>역할·업무 <span class="help">무엇을 어떻게 하는지 사장님 말로 적어 주세요</span></label>
+        <textarea id="hRole" rows="8" placeholder="예)&#10;- 내가 짚어 준 폴더의 노트를 정리한다&#10;- 제목·태그 형식이 어긋난 노트를 맞춘다&#10;- 중복 노트와 빈 노트를 찾아 결재로 올린다"></textarea>
+        <label>일하는 폴더 <span class="help">볼트 기준 경로, 한 줄에 하나 (비우면 지시 때 짚어 준 폴더만)</span></label>
+        <textarea id="hFolders" rows="3" placeholder="예) 취업준비&#10;논문스터디"></textarea>
+        <div class="row opts">
+          <label class="inline"><input type="checkbox" id="hWeb"> 웹 검색도 쓰게 하기</label>
+          <label class="inline">머리 <select id="hModel"><option>haiku</option><option selected>sonnet</option><option>opus</option></select></label>
+        </div>
+        <details><summary>고급: 영문 이름</summary>
+          <input type="text" id="hSlug" maxlength="31" placeholder="비우면 자동 (예: obsidian-organizer)">
+        </details>
+        <p class="note">결재 규칙은 정해져 있어요: 노트 고치기·새 노트는 혼자, 옮기기·이름 바꾸기·지우기·새 폴더는 사장 결재.</p>
+      </div>
+      <div class="hire-look">
+        <canvas id="hPreview" width="16" height="23"></canvas>
+        <label>머리색</label><div class="swatches" id="hHair"></div>
+        <label>옷 색</label><div class="swatches" id="hTop"></div>
+        <label>넥타이</label><div class="swatches" id="hTie"></div>
+        <label>소품</label>
+        <div class="acc" id="hAcc">
+          <label class="inline"><input type="checkbox" value="glasses"> 안경</label>
+          <label class="inline"><input type="checkbox" value="sunglasses"> 선글라스</label>
+          <label class="inline"><input type="checkbox" value="headset"> 헤드셋</label>
+          <label class="inline"><input type="checkbox" value="long_hair"> 긴 머리</label>
+          <label class="inline"><input type="checkbox" value="plaid"> 체크무늬 옷</label>
+        </div>
+        <button class="pxbtn gold big" id="hGo">채용하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
